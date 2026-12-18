@@ -1,0 +1,4 @@
+# Pinned nodejs-mobile runtime (github.com/digidem/nodejs-mobile). CI downloads it and checks the SHA-256.
+# To upgrade: change both lines, push, and let CI prove the build and the engine tests.
+NODE_MOBILE_VERSION=24.20.0-0
+NODE_MOBILE_SHA256=f5ffbaf4f2679fa9180b0758c637c2f8fc8828300f95129badf213a028fb37bb

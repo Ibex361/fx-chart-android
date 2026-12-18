@@ -1,0 +1,138 @@
+{
+ "meta": {
+  "project": "fx-chart-android",
+  "schema_version": 1,
+  "revision": 1,
+  "updated": "2026-12-18",
+  "purpose": "Standing rules and major decisions that every Android update must respect. Not a changelog. The web app's own rules stay in fx-chart-local/chart_project_rules_and_context.json."
+ },
+ "environment": {
+  "repo_path": {
+   "text": "/sdcard/Download/dev/fx-chart-android/",
+   "note": "Local clone of github.com/Ibex361/fx-chart-android on the phone."
+  },
+  "download_dir": {
+   "text": "/sdcard/Download",
+   "note": "Where delivered zips land before being moved into the repo."
+  },
+  "build": {
+   "text": "GitHub Actions builds the APK (.github/workflows/android.yml); nothing is compiled on the phone.",
+   "note": "The APK is downloaded from the run's Artifacts."
+  }
+ },
+ "rules": {
+  "json_update_policy": {
+   "category": "maintenance",
+   "since_revision": 1,
+   "status": "active",
+   "text": "Update only for standing rules or major decisions, not routine changes. On any change bump meta.revision and meta.updated."
+  },
+  "json_structure": {
+   "category": "maintenance",
+   "since_revision": 1,
+   "status": "active",
+   "text": "Stay diff-friendly: each rule and decision is an object under a stable, never-renamed id; no arrays of objects. Retire entries with status retired and a reason; never delete."
+  },
+  "read_before_changes": {
+   "category": "workflow",
+   "since_revision": 1,
+   "status": "active",
+   "text": "Read this file and the web app's rules file before any change and follow every active entry of both."
+  },
+  "delivery_zip_changed_only": {
+   "category": "delivery",
+   "since_revision": 1,
+   "status": "active",
+   "text": "Deliver a zip of only the added or changed files, with repo-relative paths (unzips into the repo root). List removed files in the reply with their git rm commands."
+  },
+  "delivery_commands": {
+   "category": "delivery",
+   "since_revision": 1,
+   "status": "active",
+   "text": "End every delivery reply with copy-paste Termux commands: (1) move the zip from /sdcard/Download into the repo; (2) cd to the repo, unzip -o, remove the zip; (3) git add the changed files, git commit with a ready message, git push."
+  },
+  "diff_tool": {
+   "category": "tooling",
+   "since_revision": 1,
+   "status": "active",
+   "text": "python diff.py old.json new.json (from fx-chart-local) compares revisions; keep the structure compatible (see json_structure)."
+  },
+  "honest_verification": {
+   "category": "workflow",
+   "since_revision": 1,
+   "status": "active",
+   "text": "State what was run and what was not. Nothing counts as working on a phone until a CI build has installed and run there."
+  },
+  "concise_entries": {
+   "category": "maintenance",
+   "since_revision": 1,
+   "status": "active",
+   "text": "Write every entry as briefly as possible without losing meaning: short sentences, no examples, history or measurements unless essential."
+  }
+ },
+ "decisions": {
+  "repo_layout": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "Separate repo; the web app is a pinned submodule",
+   "decision": "The Android app lives in its own repo. fx-chart-local is the submodule web/, at one pinned commit that is never edited here. Only engine-overlay/ (notify.js, main.js) replaces or adds files; the Gradle task prepareEngine copies web/ plus the overlay into the app's assets.",
+   "rationale": "Candle and chart logic stays single-sourced, and the web app and Termux keep working untouched. The pin changes only through tools/bump-web.sh, after the web tests and the overlay tests pass."
+  },
+  "engine_on_device": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "The existing Node engine runs on the phone; the UI is a WebView",
+   "decision": "server.js runs inside the app on nodejs-mobile (pinned in libnode.lock with its SHA-256, arm64-v8a only). MainActivity shows http://127.0.0.1:PORT (default 3017, so it can coexist with the Termux copy on 3000). No chart or engine code is rewritten in Kotlin.",
+   "rationale": "A WebView draws the same canvas as Chrome; the engine, tests and behaviour stay identical to the web app."
+  },
+  "engine_process": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "The engine runs in its own process (:engine)",
+   "decision": "EngineService starts Node once per process on a thread with a 4 MB stack. Stop or restart ends the process; START_STICKY restarts it, and EngineGuard gives up after 4 starts in 120 s and says so.",
+   "rationale": "node::Start can run only once per process, and a crash must never take the page down or loop."
+  },
+  "foreground_service": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "Foreground service of type specialUse, with a wake lock",
+   "decision": "The service is specialUse (never dataSync, which Android 15 limits to 6 hours in 24). It holds a partial wake lock unless the person turns it off in settings, and the app offers the battery-optimisation screen.",
+   "rationale": "Alerts and live prices must run all day with the screen off. specialUse is fine for sideloading; a Play Store release would need a justification."
+  },
+  "notification_bridge": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "Alerts reach Android through a loopback listener",
+   "decision": "engine-overlay/notify.js (same exports as the web app's) posts each alert to NotifyListener on 127.0.0.1, a random port, with a bearer token made at every engine start. Wrong token, path or an oversized body is refused. Notif posts it on the high-importance channel fx-alerts.",
+   "rationale": "nodejs-mobile cannot start child processes, so termux-notification is unavailable; the token keeps other apps out."
+  },
+  "settings_storage": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "Settings replace .env and are encrypted on the phone",
+   "decision": "Broker keys and options use the web app's own .env names (Schema in Settings.kt) and are saved in one AES-GCM file whose key stays in the Android Keystore. The service puts them in the engine's environment. Cloud backup is off. Nothing secret is in the repo, the workflow or the APK.",
+   "rationale": "server.js needs no change, and keys never leave the phone."
+  },
+  "no_cloud": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "No cloud service of ours",
+   "decision": "R2_* settings are not offered, so the R2 bar cache stays off; bars are cached only in the page's IndexedDB. DATA_DIR is the app's private storage. The only network traffic is the broker APIs and the calendar feed the web app already uses.",
+   "rationale": "Required: no external cloud services."
+  },
+  "signed_builds": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "Every CI build is signed with the owner's own key",
+   "decision": "tools/make-keystore.sh creates the key once and stores it as GitHub secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS). Without them CI warns and signs with the debug key. The key and its password are backed up off the phone, never in git.",
+   "rationale": "Only builds signed with the same key can update the installed app; a different key means uninstalling, which deletes the app's data."
+  },
+  "ci_gate": {
+   "since_revision": 1,
+   "status": "active",
+   "title": "CI proves the engine before it builds the APK",
+   "decision": "The workflow runs the web app's tests at the pinned commit, the overlay tests, downloads and checks libnode by SHA-256, builds, then fails unless the APK holds main.js, server.js, the Android notify.js, public/index.html, ws, libnode.so and libnative-lib.so.",
+   "rationale": "A wrong overlay or missing runtime must fail in CI, not on the phone."
+  }
+ }
+}
