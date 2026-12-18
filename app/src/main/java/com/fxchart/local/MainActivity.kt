@@ -32,9 +32,11 @@ class MainActivity : Activity() {
     private val generation = AtomicInteger()
     private var port = Schema.DEFAULT_PORT
     private var shown = false
+    private var expiredMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Trial.expired(this)) { showExpired(); return }
         if (intent?.action == ACTION_OPEN_SETTINGS) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -48,6 +50,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (expiredMode) return
         setIntent(intent)
         if (intent.action == ACTION_OPEN_SETTINGS) startActivity(Intent(this, SettingsActivity::class.java))
         else waitForEngine() // e.g. back from settings: the port may have changed
@@ -55,6 +58,8 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        if (expiredMode) return
+        if (Trial.expired(this)) { stopService(Intent(this, EngineService::class.java)); recreate(); return }
         startEngine() // idempotent; also revives the engine if Android ended it
     }
 
@@ -64,6 +69,21 @@ class MainActivity : Activity() {
         } catch (t: Throwable) {
             message.text = "Could not start the engine: ${t.message}"
         }
+    }
+
+    /** Trial build past its date: nothing runs, the person is told why. */
+    private fun showExpired() {
+        expiredMode = true
+        stopService(Intent(this, EngineService::class.java))
+        val text = TextView(this).apply {
+            setTextColor(Color.parseColor("#d1d4dc")); textSize = 18f; gravity = Gravity.CENTER
+            text = "This trial version ended on ${Trial.endsText(this@MainActivity)}.\n\nAsk for a newer version to keep using FX Chart."
+            setPadding(48, 48, 48, 48)
+        }
+        setContentView(FrameLayout(this).apply {
+            setBackgroundColor(BG)
+            addView(text, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        })
     }
 
     private fun buildUi() {
@@ -129,6 +149,7 @@ class MainActivity : Activity() {
         thread(name = "engine-wait", isDaemon = true) {
             val until = System.currentTimeMillis() + 90_000
             while (generation.get() == mine && System.currentTimeMillis() < until) {
+                if (Trial.expired(this)) { runOnUiThread { if (!isDestroyed) recreate() }; return@thread }
                 if (answers(url)) {
                     runOnUiThread {
                         if (generation.get() != mine || isDestroyed) return@runOnUiThread
@@ -165,7 +186,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         generation.incrementAndGet()
-        web.destroy()
+        if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }
 

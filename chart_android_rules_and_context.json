@@ -2,7 +2,7 @@
  "meta": {
   "project": "fx-chart-android",
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "updated": "2026-12-18",
   "purpose": "Standing rules and major decisions that every Android update must respect. Not a changelog. The web app's own rules stay in fx-chart-local/chart_project_rules_and_context.json."
  },
@@ -140,6 +140,13 @@
    "title": "The APK is also published as a GitHub Release",
    "decision": "Every non-PR build replaces the release tagged latest with fx-chart.apk, so the stable link releases/latest/download/fx-chart.apk always serves the newest build. Artifacts stay as a fallback.",
    "rationale": "Artifacts are zipped and do not resume on a slow connection; a release asset is a plain file that does."
+  },
+  "trial_build": {
+   "since_revision": 3,
+   "status": "active",
+   "title": "Free-trial builds expire at a date fixed at compile time",
+   "decision": "The trial build type (workflow input trial_days) sets BuildConfig.EXPIRES_AT_MS to compile time plus the days; the normal build has 0 (never). Trial has its own app id (.trial) and name. Trial.kt checks it in the activity, at service start, every minute and before each alert; after the date the engine stops and the app shows an ended screen. The latest time seen is stored, so a back-dated clock gains nothing. Each trial build is its own release, never marked latest.",
+   "rationale": "Required: a free trial of a fixed length counted from compilation, with no server (no_cloud). It is a deterrent only; clearing the app data or repackaging defeats it, and that is accepted."
   }
  }
 }

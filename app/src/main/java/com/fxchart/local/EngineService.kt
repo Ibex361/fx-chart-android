@@ -30,6 +30,12 @@ class EngineService : Service() {
     private var listener: NotifyListener? = null
     private val alertIds = AtomicInteger(1000)
     private var wakeLock: PowerManager.WakeLock? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val expiryCheck = object : Runnable {
+        override fun run() {
+            if (Trial.expired(this@EngineService)) expire() else handler.postDelayed(this, 60_000)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,7 +46,7 @@ class EngineService : Service() {
             return START_NOT_STICKY
         }
         Notif.ensureChannels(this)
-        val n = Notif.engine(this, "Live prices and alerts are running")
+        val n = Notif.engine(this, if (Trial.isTrial) "Live prices and alerts are running (trial ends ${Trial.endsText(this)})" else "Live prices and alerts are running")
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(FG_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(FG_ID, n)
         } catch (t: Throwable) {
@@ -49,10 +55,23 @@ class EngineService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (Trial.expired(this)) {
+            expire()
+            return START_NOT_STICKY
+        }
+        if (Trial.isTrial) { handler.removeCallbacks(expiryCheck); handler.postDelayed(expiryCheck, 60_000) }
         if (nodeStarted.compareAndSet(false, true)) {
             if (EngineGuard.allowStart(this)) launchEngine() else giveUp()
         }
         return START_STICKY
+    }
+
+    /** The trial build has passed its date: say so once and stop for good (the app shows the same message). */
+    private fun expire() {
+        handler.removeCallbacks(expiryCheck)
+        Notif.trialEnded(this, "This trial ended on ${Trial.endsText(this)}.")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private fun giveUp() {
@@ -66,7 +85,9 @@ class EngineService : Service() {
         val settings = SecretStore(this).load()
         val port = settings[Schema.PORT]?.toIntOrNull() ?: Schema.DEFAULT_PORT
         val token = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        val l = NotifyListener(token) { title, text -> Notif.alert(this, alertIds.incrementAndGet(), title, text) }.also { it.start() }
+        val l = NotifyListener(token) { title, text ->
+            if (Trial.expired(this)) handler.post { expire() } else Notif.alert(this, alertIds.incrementAndGet(), title, text)
+        }.also { it.start() }
         listener = l
 
         if (settings[Schema.WAKELOCK] != "0") {
@@ -106,6 +127,7 @@ class EngineService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        handler.removeCallbacks(expiryCheck)
         listener?.stop()
         wakeLock?.let { if (it.isHeld) it.release() }
         if (nodeStarted.get()) {

@@ -76,4 +76,16 @@ object Notif {
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(2, n)
     }
+
+    /** Trial build past its date. Tapping opens the app, which shows the same message. */
+    fun trialEnded(ctx: Context, text: String) {
+        val n = Notification.Builder(ctx, ENGINE_CH)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle("FX Chart trial ended")
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setContentIntent(open(ctx, MainActivity::class.java, 1))
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(3, n)
+    }
 }

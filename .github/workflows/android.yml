@@ -5,12 +5,17 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      trial_days:
+        description: "Free-trial build: expires this many days from now (0 = normal build)"
+        default: "0"
+        type: string
 
 permissions:
   contents: write   # only used to publish the release below
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ inputs.trial_days || '0' }}
   cancel-in-progress: true
 
 jobs:
@@ -86,15 +91,33 @@ jobs:
             echo "::warning::No signing secrets: this APK uses the debug key and cannot update an app signed with your own key. Run tools/make-keystore.sh once."
           fi
 
+      - name: Choose the build (normal or free trial)
+        env:
+          TRIAL_DAYS: ${{ inputs.trial_days || '0' }}
+        run: |
+          set -euo pipefail
+          case "$TRIAL_DAYS" in ''|*[!0-9]*) echo "::error::trial_days must be a whole number"; exit 1;; esac
+          if [ "$TRIAL_DAYS" -gt 365 ]; then echo "::error::trial_days is at most 365"; exit 1; fi
+          if [ "$TRIAL_DAYS" -gt 0 ]; then
+            EXP=$(( ($(date +%s) + TRIAL_DAYS * 86400) * 1000 ))
+            {
+              echo "VARIANT=trial"
+              echo "EXPIRES_MS=$EXP"
+              echo "GRADLE_ARGS=:app:assembleTrial -PtrialExpiresMs=$EXP"
+            } >> "$GITHUB_ENV"
+          else
+            { echo "VARIANT=release"; echo "EXPIRES_MS=0"; echo "GRADLE_ARGS=:app:assembleRelease"; } >> "$GITHUB_ENV"
+          fi
+
       - name: Build the APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -PfxAbis=arm64-v8a
+          ./gradlew $GRADLE_ARGS -PfxAbis=arm64-v8a
 
       - name: Check the APK
         run: |
           set -euo pipefail
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          APK=$(ls app/build/outputs/apk/$VARIANT/*.apk | head -1)
           echo "APK: $APK"
           for f in assets/nodejs-project/main.js assets/nodejs-project/server.js assets/nodejs-project/notify.js \
                    assets/nodejs-project/public/index.html assets/nodejs-project/node_modules/ws/index.js \
@@ -103,6 +126,12 @@ jobs:
           done
           # the Android notify.js, not the Termux one
           unzip -p "$APK" assets/nodejs-project/notify.js | grep -q FX_NOTIFY_URL || { echo "::error::APK has the wrong notify.js"; exit 1; }
+          PKG=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          if [ "$VARIANT" = trial ]; then
+            case "$PKG" in *.trial) ;; *) echo "::error::trial APK has package $PKG"; exit 1;; esac
+          else
+            case "$PKG" in *.trial) echo "::error::normal APK has the trial package $PKG"; exit 1;; esac
+          fi
           CERT=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | grep 'SHA-256 digest' | head -1)
           MODE="your key"; [ -z "${FX_KEYSTORE_FILE:-}" ] && MODE="DEBUG key (not updatable from a build signed with your own key)"
           {
@@ -110,26 +139,39 @@ jobs:
             echo "- file: $(basename "$APK") ($(du -h "$APK" | cut -f1))"
             echo "- signed with: $MODE"
             echo "- $CERT"
+            echo "- package: $PKG"
             echo "- web app pinned at: $(git -C web rev-parse --short HEAD)"
+            [ "$VARIANT" = trial ] && echo "- TRIAL expires: $(date -u -d @$((EXPIRES_MS / 1000)) '+%Y-%m-%d %H:%M UTC')"
+            true
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
           name: fx-chart-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/${{ env.VARIANT }}/*.apk
           retention-days: 30
 
-      # A plain, resumable file download (no zip wrapper, no sign-in for a public repo):
-      # https://github.com/<owner>/<repo>/releases/latest/download/fx-chart.apk
-      - name: Publish the APK as the "latest" release
+      # A plain, resumable file download (no zip wrapper, no sign-in for a public repo).
+      #   normal: https://github.com/<owner>/<repo>/releases/latest/download/fx-chart.apk
+      #   trial:  one release per build, tag trial-<run number>, file fx-chart-trial.apk (never marked "latest")
+      - name: Publish the APK as a release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/release/*.apk fx-chart.apk
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest fx-chart.apk --target "$GITHUB_SHA" --latest \
-            --title "FX Chart (build $GITHUB_RUN_NUMBER)" \
-            --notes "Built from ${GITHUB_SHA::7}; web app pinned at $(git -C web rev-parse --short HEAD)."
-          echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/fx-chart.apk" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$VARIANT" = trial ]; then
+            ENDS=$(date -u -d @$((EXPIRES_MS / 1000)) '+%Y-%m-%d %H:%M UTC')
+            cp app/build/outputs/apk/trial/*.apk fx-chart-trial.apk
+            gh release create "trial-$GITHUB_RUN_NUMBER" fx-chart-trial.apk --target "$GITHUB_SHA" --latest=false \
+              --title "FX Chart TRIAL, expires $ENDS" \
+              --notes "Free-trial build from ${GITHUB_SHA::7}. Stops working on $ENDS. Installs next to the normal app."
+            echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/download/trial-$GITHUB_RUN_NUMBER/fx-chart-trial.apk" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cp app/build/outputs/apk/release/*.apk fx-chart.apk
+            gh release delete latest --cleanup-tag --yes || true
+            gh release create latest fx-chart.apk --target "$GITHUB_SHA" --latest \
+              --title "FX Chart (build $GITHUB_RUN_NUMBER)" \
+              --notes "Built from ${GITHUB_SHA::7}; web app pinned at $(git -C web rev-parse --short HEAD)."
+            echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/fx-chart.apk" >> "$GITHUB_STEP_SUMMARY"
+          fi
