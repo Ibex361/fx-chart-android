@@ -24,8 +24,12 @@ chart in a WebView. No Termux, no Chrome, and no cloud service of ours.
 ## Get the APK
 
 1. Push to `main` (or run the workflow by hand: Actions, android, Run workflow).
-2. Open the finished run, scroll to Artifacts, download `fx-chart-apk`, unzip it, and open the `.apk`.
+2. When the run finishes, open `https://github.com/Ibex361/fx-chart-android/releases/latest/download/fx-chart.apk`
+   (a plain file; Chrome resumes an interrupted download). Termux: `curl -L -C - -O <that link>`, repeated until it completes.
+   A private repo needs you signed in, so use the Releases page in the browser.
 3. Allow installing from your browser or file manager when Android asks.
+
+The run's Artifacts (`fx-chart-apk`, zipped) are a fallback.
 
 The run's summary shows the signing mode and the pinned web commit. If it says DEBUG key, run `tools/make-keystore.sh`
 and rebuild; a debug-signed app cannot be updated by a build signed with your own key.

@@ -2,7 +2,7 @@
  "meta": {
   "project": "fx-chart-android",
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "updated": "2026-12-18",
   "purpose": "Standing rules and major decisions that every Android update must respect. Not a changelog. The web app's own rules stay in fx-chart-local/chart_project_rules_and_context.json."
  },
@@ -133,6 +133,13 @@
    "title": "CI proves the engine before it builds the APK",
    "decision": "The workflow runs the web app's tests at the pinned commit, the overlay tests, downloads and checks libnode by SHA-256, builds, then fails unless the APK holds main.js, server.js, the Android notify.js, public/index.html, ws, libnode.so and libnative-lib.so.",
    "rationale": "A wrong overlay or missing runtime must fail in CI, not on the phone."
+  },
+  "release_download": {
+   "since_revision": 2,
+   "status": "active",
+   "title": "The APK is also published as a GitHub Release",
+   "decision": "Every non-PR build replaces the release tagged latest with fx-chart.apk, so the stable link releases/latest/download/fx-chart.apk always serves the newest build. Artifacts stay as a fallback.",
+   "rationale": "Artifacts are zipped and do not resume on a slow connection; a release asset is a plain file that does."
   }
  }
 }

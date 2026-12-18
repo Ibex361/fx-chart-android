@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # only used to publish the release below
 
 concurrency:
   group: android-${{ github.ref }}
@@ -118,3 +118,18 @@ jobs:
           name: fx-chart-apk
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
+
+      # A plain, resumable file download (no zip wrapper, no sign-in for a public repo):
+      # https://github.com/<owner>/<repo>/releases/latest/download/fx-chart.apk
+      - name: Publish the APK as the "latest" release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/release/*.apk fx-chart.apk
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest fx-chart.apk --target "$GITHUB_SHA" --latest \
+            --title "FX Chart (build $GITHUB_RUN_NUMBER)" \
+            --notes "Built from ${GITHUB_SHA::7}; web app pinned at $(git -C web rev-parse --short HEAD)."
+          echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/fx-chart.apk" >> "$GITHUB_STEP_SUMMARY"
