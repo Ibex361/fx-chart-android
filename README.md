@@ -53,6 +53,15 @@ compiled, so every install of that file ends at the same moment, whenever it was
 3. In Settings, open the battery screen and choose Unrestricted for the app. Samsung and Xiaomi phones may need extra
    steps (the "Don't kill my app" lists describe them per brand).
 
+## Browser features in the app
+
+A WebView is not a full browser. The app supplies the rest without changing the web app:
+
+- **Export** (drawings, watchlist) saves to the phone's `Downloads` folder and a message shows the file name. Before Android 10, a "Save as" screen asks where.
+- **Import** opens Android's file picker.
+- **Back** closes the drop-down, dialog, menu or panel on top; with nothing open it leaves the app.
+- `engine-overlay/test/webview.test.mjs` runs in CI and in `tools/bump-web.sh`. If it fails, the new web version uses something the app does not handle yet: do not move the pin until it does.
+
 ## Follow the web app
 
 ```

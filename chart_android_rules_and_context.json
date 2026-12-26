@@ -2,7 +2,7 @@
  "meta": {
   "project": "fx-chart-android",
   "schema_version": 1,
-  "revision": 4,
+  "revision": 5,
   "updated": "2026-12-26",
   "purpose": "Standing rules and major decisions that every Android update must respect. Not a changelog. The web app's own rules stay in fx-chart-local/chart_project_rules_and_context.json."
  },
@@ -154,6 +154,13 @@
    "title": "The app is named Zigzag",
    "decision": "Show the name Zigzag with the folded-ribbon Z icon. Package id io.github.ibex361.zigzag; APKs zigzag.apk and zigzag-trial.apk. Repo name and signing key stay.",
    "rationale": "Owner accepted a fresh install."
+  },
+  "webview_bridge": {
+   "since_revision": 5,
+   "status": "active",
+   "title": "What a WebView lacks is supplied by the app, never by editing the web app",
+   "decision": "MainActivity gives the page a file picker; res/raw/zigzag_shim.js, injected after each load, sends downloads to WebFiles (Downloads folder; a Save-as screen before Android 10) and makes Back close what is open before leaving. engine-overlay/test/webview.test.mjs fails when the web page starts using a browser feature the app does not handle.",
+   "rationale": "Features must behave as in Chrome, and a new web version must not break silently on Android."
   }
  }
 }

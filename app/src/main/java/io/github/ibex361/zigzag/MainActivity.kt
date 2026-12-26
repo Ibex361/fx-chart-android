@@ -5,11 +5,15 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
 import android.webkit.WebSettings
@@ -24,7 +28,10 @@ import java.net.URL
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
-/** Hosts the chart page. The page is the web app's own, served by the engine at http://127.0.0.1:PORT, so nothing in it changes. */
+/**
+ * Hosts the chart page. The page is the web app's own, served by the engine at http://127.0.0.1:PORT, so its files do not change.
+ * What a browser does and a WebView does not (file picker, downloads, Back) is supplied here and by res/raw/zigzag_shim.js.
+ */
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var waiting: LinearLayout
@@ -33,6 +40,8 @@ class MainActivity : Activity() {
     private var port = Schema.DEFAULT_PORT
     private var shown = false
     private var expiredMode = false
+    private val files by lazy { WebFiles(this) }
+    private val shim by lazy { resources.openRawResource(R.raw.zigzag_shim).bufferedReader().use { it.readText() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,7 +86,7 @@ class MainActivity : Activity() {
         stopService(Intent(this, EngineService::class.java))
         val text = TextView(this).apply {
             setTextColor(Color.parseColor("#d1d4dc")); textSize = 18f; gravity = Gravity.CENTER
-            text = "This trial version ended on ${Trial.endsText(this@MainActivity)}.\n\nAsk for a newer version to keep using FX Chart."
+            text = "This trial version ended on ${Trial.endsText(this@MainActivity)}.\n\nAsk for a newer version to keep using Zigzag."
             setPadding(48, 48, 48, 48)
         }
         setContentView(FrameLayout(this).apply {
@@ -95,13 +104,28 @@ class MainActivity : Activity() {
                 javaScriptEnabled = true
                 domStorageEnabled = true // localStorage and IndexedDB: the page's caches
                 allowFileAccess = false
-                allowContentAccess = false
+                allowContentAccess = true // the file the person picks in the file picker is a content:// address
                 setSupportZoom(false)
                 builtInZoomControls = false
                 cacheMode = WebSettings.LOAD_DEFAULT
-                mediaPlaybackRequiresUserGesture = true
+                mediaPlaybackRequiresUserGesture = false // the alert sound plays without a tap first
+            }
+            addJavascriptInterface(files, "ZigzagFiles") // only our own loopback page is ever loaded here
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean =
+                    files.choose(callback, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
             }
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    view.evaluateJavascript(shim, null)
+                }
+
+                // Android ends the page's renderer under memory pressure: start the screen afresh instead of crashing
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    recreate()
+                    return true
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val u = request.url
                     if (u.host == "127.0.0.1" && u.port == port) return false
@@ -181,7 +205,17 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (shown && web.canGoBack()) web.goBack() else moveTaskToBack(true)
+        if (!shown) { moveTaskToBack(true); return }
+        // first let the page close what is open on top (dialog, list, menu, panel)
+        web.evaluateJavascript("!!(window.__zigzagBack && window.__zigzagBack())") { closed ->
+            if (closed != "true") { if (web.canGoBack()) web.goBack() else moveTaskToBack(true) }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        files.onResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {
