@@ -3,11 +3,11 @@
     <shortcut
         android:shortcutId="settings"
         android:enabled="true"
-        android:icon="@drawable/ic_stat"
+        android:icon="@drawable/ic_shortcut_settings"
         android:shortcutShortLabel="@string/shortcut_settings">
         <intent
-            android:action="com.fxchart.local.OPEN_SETTINGS"
-            android:targetPackage="com.fxchart.local.trial"
-            android:targetClass="com.fxchart.local.MainActivity" />
+            android:action="io.github.ibex361.zigzag.OPEN_SETTINGS"
+            android:targetPackage="io.github.ibex361.zigzag.trial"
+            android:targetClass="io.github.ibex361.zigzag.MainActivity" />
     </shortcut>
 </shortcuts>

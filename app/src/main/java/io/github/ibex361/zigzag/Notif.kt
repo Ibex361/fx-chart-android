@@ -1,4 +1,4 @@
-package com.fxchart.local
+package io.github.ibex361.zigzag
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -44,7 +44,7 @@ object Notif {
         )
         return Notification.Builder(ctx, ENGINE_CH)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("FX Chart")
+            .setContentTitle("Zigzag")
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(open(ctx, MainActivity::class.java, 1))
@@ -69,7 +69,7 @@ object Notif {
     fun problem(ctx: Context, text: String) {
         val n = Notification.Builder(ctx, ENGINE_CH)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("FX Chart engine stopped")
+            .setContentTitle("Zigzag engine stopped")
             .setContentText(text)
             .setAutoCancel(true)
             .setContentIntent(open(ctx, SettingsActivity::class.java, 2))
@@ -81,7 +81,7 @@ object Notif {
     fun trialEnded(ctx: Context, text: String) {
         val n = Notification.Builder(ctx, ENGINE_CH)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("FX Chart trial ended")
+            .setContentTitle("Zigzag trial ended")
             .setContentText(text)
             .setAutoCancel(true)
             .setContentIntent(open(ctx, MainActivity::class.java, 1))

@@ -1,4 +1,4 @@
-# FX Chart for Android
+# Zigzag for Android
 
 The `fx-chart-local` chart as a standalone Android app. It runs the web app's own Node engine on the phone and shows the
 chart in a WebView. No Termux, no Chrome, and no cloud service of ours.
@@ -24,12 +24,12 @@ chart in a WebView. No Termux, no Chrome, and no cloud service of ours.
 ## Get the APK
 
 1. Push to `main` (or run the workflow by hand: Actions, android, Run workflow).
-2. When the run finishes, open `https://github.com/Ibex361/fx-chart-android/releases/latest/download/fx-chart.apk`
+2. When the run finishes, open `https://github.com/Ibex361/fx-chart-android/releases/latest/download/zigzag.apk`
    (a plain file; Chrome resumes an interrupted download). Termux: `curl -L -C - -O <that link>`, repeated until it completes.
    A private repo needs you signed in, so use the Releases page in the browser.
 3. Allow installing from your browser or file manager when Android asks.
 
-The run's Artifacts (`fx-chart-apk`, zipped) are a fallback.
+The run's Artifacts (`zigzag-apk`, zipped) are a fallback.
 
 The run's summary shows the signing mode and the pinned web commit. If it says DEBUG key, run `tools/make-keystore.sh`
 and rebuild; a debug-signed app cannot be updated by a build signed with your own key.
@@ -37,10 +37,10 @@ and rebuild; a debug-signed app cannot be updated by a build signed with your ow
 ## Free-trial build (expires a fixed time after it is compiled)
 
 Actions, android, Run workflow, set `trial_days` (for example 4). The run publishes a separate release,
-`trial-<run number>`, with `fx-chart-trial.apk`; its title and the run summary show the exact expiry. The date is fixed when the APK is
+`trial-<run number>`, with `zigzag-trial.apk`; its title and the run summary show the exact expiry. The date is fixed when the APK is
 compiled, so every install of that file ends at the same moment, whenever it was installed.
 
-- It is a different app (`com.fxchart.local.trial`, named "FX Chart (trial)"), so it installs next to your normal one and has its own data and settings. Both use port 3017 by default, so do not run both at once.
+- It is a different app (`io.github.ibex361.zigzag.trial`, named "Zigzag (trial)"), so it installs next to your normal one and has its own data and settings. Both use port 3017 by default, so do not run both at once.
 - After the date the engine stops, alerts stop, and the app shows an "ended" screen. A notification says so once.
 - The latest time the phone has shown is remembered, so setting the clock back does not extend it.
 - This is a deterrent, not protection: clearing the app's data (plus a back-dated clock) or repackaging the APK defeats it, since nothing checks a server.

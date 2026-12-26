@@ -1,4 +1,4 @@
-package com.fxchart.local
+package io.github.ibex361.zigzag
 
 import android.app.Service
 import android.content.Context
@@ -92,7 +92,7 @@ class EngineService : Service() {
 
         if (settings[Schema.WAKELOCK] != "0") {
             val pm = getSystemService(PowerManager::class.java)
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fxchart:engine").apply {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zigzag:engine").apply {
                 setReferenceCounted(false)
                 acquire()
             }
@@ -143,7 +143,7 @@ class EngineService : Service() {
 
     companion object {
         private const val TAG = "FxEngine"
-        const val ACTION_STOP = "com.fxchart.local.STOP"
+        const val ACTION_STOP = "io.github.ibex361.zigzag.STOP"
         private const val FG_ID = 1
 
         /** Node can start once per process, so this belongs to the process, not to a service instance. */

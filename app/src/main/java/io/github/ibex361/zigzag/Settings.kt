@@ -1,4 +1,4 @@
-package com.fxchart.local
+package io.github.ibex361.zigzag
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec

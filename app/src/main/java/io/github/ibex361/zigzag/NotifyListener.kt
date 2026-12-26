@@ -1,4 +1,4 @@
-package com.fxchart.local
+package io.github.ibex361.zigzag
 
 import android.util.Log
 import org.json.JSONObject

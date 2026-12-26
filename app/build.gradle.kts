@@ -11,12 +11,12 @@ val trialExpiresMs: Long = (project.findProperty("trialExpiresMs") as String?)?.
 val keystore: String? = System.getenv("FX_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "com.fxchart.local"
+    namespace = "io.github.ibex361.zigzag"
     compileSdk = 34
     ndkVersion = "27.3.13750724"
 
     defaultConfig {
-        applicationId = "com.fxchart.local"
+        applicationId = "io.github.ibex361.zigzag"
         minSdk = 26
         targetSdk = 34
         versionCode = runNumber

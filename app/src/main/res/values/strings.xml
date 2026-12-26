@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">FX Chart</string>
-    <string name="settings_title">FX Chart settings</string>
+    <string name="app_name">Zigzag</string>
+    <string name="settings_title">Zigzag settings</string>
     <string name="shortcut_settings">Engine settings</string>
 </resources>

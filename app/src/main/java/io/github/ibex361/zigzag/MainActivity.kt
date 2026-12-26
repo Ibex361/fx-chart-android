@@ -1,4 +1,4 @@
-package com.fxchart.local
+package io.github.ibex361.zigzag
 
 import android.Manifest
 import android.app.Activity
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        const val ACTION_OPEN_SETTINGS = "com.fxchart.local.OPEN_SETTINGS"
+        const val ACTION_OPEN_SETTINGS = "io.github.ibex361.zigzag.OPEN_SETTINGS"
         private val BG = Color.parseColor("#131722")
     }
 }

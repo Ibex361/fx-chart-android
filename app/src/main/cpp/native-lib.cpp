@@ -64,7 +64,7 @@ static std::string to_std(JNIEnv *env, jstring s) {
 
 // Kotlin: class NodeBridge { external fun start(args: Array<String>, envPairs: Array<String>, workDir: String): Int }
 extern "C" JNIEXPORT jint JNICALL
-Java_com_fxchart_local_NodeBridge_start(JNIEnv *env, jobject /*this*/, jobjectArray jargs,
+Java_io_github_ibex361_zigzag_NodeBridge_start(JNIEnv *env, jobject /*this*/, jobjectArray jargs,
                                         jobjectArray jenv, jstring jdir) {
     // Environment first: NODE_OPTIONS, TMPDIR and the like are read while Node boots.
     jsize nenv = env->GetArrayLength(jenv);

@@ -147,13 +147,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fx-chart-apk
+          name: zigzag-apk
           path: app/build/outputs/apk/${{ env.VARIANT }}/*.apk
           retention-days: 30
 
       # A plain, resumable file download (no zip wrapper, no sign-in for a public repo).
-      #   normal: https://github.com/<owner>/<repo>/releases/latest/download/fx-chart.apk
-      #   trial:  one release per build, tag trial-<run number>, file fx-chart-trial.apk (never marked "latest")
+      #   normal: https://github.com/<owner>/<repo>/releases/latest/download/zigzag.apk
+      #   trial:  one release per build, tag trial-<run number>, file zigzag-trial.apk (never marked "latest")
       - name: Publish the APK as a release
         if: github.event_name != 'pull_request'
         env:
@@ -162,16 +162,16 @@ jobs:
           set -euo pipefail
           if [ "$VARIANT" = trial ]; then
             ENDS=$(date -u -d @$((EXPIRES_MS / 1000)) '+%Y-%m-%d %H:%M UTC')
-            cp app/build/outputs/apk/trial/*.apk fx-chart-trial.apk
-            gh release create "trial-$GITHUB_RUN_NUMBER" fx-chart-trial.apk --target "$GITHUB_SHA" --latest=false \
-              --title "FX Chart TRIAL, expires $ENDS" \
+            cp app/build/outputs/apk/trial/*.apk zigzag-trial.apk
+            gh release create "trial-$GITHUB_RUN_NUMBER" zigzag-trial.apk --target "$GITHUB_SHA" --latest=false \
+              --title "Zigzag TRIAL, expires $ENDS" \
               --notes "Free-trial build from ${GITHUB_SHA::7}. Stops working on $ENDS. Installs next to the normal app."
-            echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/download/trial-$GITHUB_RUN_NUMBER/fx-chart-trial.apk" >> "$GITHUB_STEP_SUMMARY"
+            echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/download/trial-$GITHUB_RUN_NUMBER/zigzag-trial.apk" >> "$GITHUB_STEP_SUMMARY"
           else
-            cp app/build/outputs/apk/release/*.apk fx-chart.apk
+            cp app/build/outputs/apk/release/*.apk zigzag.apk
             gh release delete latest --cleanup-tag --yes || true
-            gh release create latest fx-chart.apk --target "$GITHUB_SHA" --latest \
-              --title "FX Chart (build $GITHUB_RUN_NUMBER)" \
+            gh release create latest zigzag.apk --target "$GITHUB_SHA" --latest \
+              --title "Zigzag (build $GITHUB_RUN_NUMBER)" \
               --notes "Built from ${GITHUB_SHA::7}; web app pinned at $(git -C web rev-parse --short HEAD)."
-            echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/fx-chart.apk" >> "$GITHUB_STEP_SUMMARY"
+            echo "- download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/zigzag.apk" >> "$GITHUB_STEP_SUMMARY"
           fi

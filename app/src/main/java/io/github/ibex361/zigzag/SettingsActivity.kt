@@ -1,4 +1,4 @@
-package com.fxchart.local
+package io.github.ibex361.zigzag
 
 import android.app.Activity
 import android.content.Intent
@@ -70,7 +70,7 @@ class SettingsActivity : Activity() {
             text = "Battery optimisation settings"
             setOnClickListener {
                 try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-                catch (_: Exception) { Toast.makeText(this@SettingsActivity, "Open Settings > Apps > FX Chart > Battery and choose Unrestricted.", Toast.LENGTH_LONG).show() }
+                catch (_: Exception) { Toast.makeText(this@SettingsActivity, "Open Settings > Apps > Zigzag > Battery and choose Unrestricted.", Toast.LENGTH_LONG).show() }
             }
         })
         col.addView(Button(this).apply { text = "Save and restart engine"; setOnClickListener { save() } })
