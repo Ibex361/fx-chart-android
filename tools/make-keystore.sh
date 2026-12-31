@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # One time only: creates YOUR signing key and stores it as GitHub Actions secrets, so every build is signed with the same
 # key and can update the installed app. Needs, in Termux:  pkg install openjdk-21 gh   and   gh auth login
-# Usage: tools/make-keystore.sh <github-user>/fx-chart-android
+# Usage: tools/make-keystore.sh <github-user>/zigzag
 set -euo pipefail
 REPO="${1:-}"
-[ -n "$REPO" ] || { echo "usage: tools/make-keystore.sh <github-user>/fx-chart-android"; exit 1; }
+[ -n "$REPO" ] || { echo "usage: tools/make-keystore.sh <github-user>/zigzag"; exit 1; }
 command -v keytool >/dev/null || { echo "keytool not found: pkg install openjdk-21"; exit 1; }
 command -v gh >/dev/null || { echo "gh not found: pkg install gh"; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "not logged in: run  gh auth login"; exit 1; }
@@ -17,7 +17,7 @@ read -r -s -p "Choose a password for the key (8+ characters): " FX_PW; echo
 export FX_PW
 
 keytool -genkeypair -keystore "$OUT" -storetype PKCS12 -alias fxchart -keyalg RSA -keysize 2048 -validity 10000 \
-  -storepass:env FX_PW -keypass:env FX_PW -dname "CN=FX Chart, O=Personal"
+  -storepass:env FX_PW -keypass:env FX_PW -dname "CN=Zigzag, O=Personal"
 chmod 600 "$OUT"
 
 base64 -w0 "$OUT" | gh secret set ANDROID_KEYSTORE_BASE64 -R "$REPO"

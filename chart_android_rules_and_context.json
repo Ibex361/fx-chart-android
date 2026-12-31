@@ -1,6 +1,6 @@
 {
  "meta": {
-  "project": "fx-chart-android",
+  "project": "zigzag",
   "schema_version": 1,
   "revision": 5,
   "updated": "2026-12-26",
@@ -8,8 +8,8 @@
  },
  "environment": {
   "repo_path": {
-   "text": "/sdcard/Download/dev/fx-chart-android/",
-   "note": "Local clone of github.com/Ibex361/fx-chart-android on the phone."
+   "text": "/sdcard/Download/dev/zigzag/",
+   "note": "Local clone of github.com/Ibex361/zigzag on the phone."
   },
   "download_dir": {
    "text": "/sdcard/Download",

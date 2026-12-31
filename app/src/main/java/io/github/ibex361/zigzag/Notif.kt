@@ -21,7 +21,7 @@ object Notif {
             description = "Shown while live prices and alerts are running"
             setShowBadge(false)
         })
-        nm.createNotificationChannel(NotificationChannel(ALERT_CH, "FX alerts", NotificationManager.IMPORTANCE_HIGH).apply {
+        nm.createNotificationChannel(NotificationChannel(ALERT_CH, "Price alerts", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Price and indicator alerts"
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 300, 200, 300)

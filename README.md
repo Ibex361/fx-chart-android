@@ -24,7 +24,7 @@ chart in a WebView. No Termux, no Chrome, and no cloud service of ours.
 ## Get the APK
 
 1. Push to `main` (or run the workflow by hand: Actions, android, Run workflow).
-2. When the run finishes, open `https://github.com/Ibex361/fx-chart-android/releases/latest/download/zigzag.apk`
+2. When the run finishes, open `https://github.com/Ibex361/zigzag/releases/latest/download/zigzag.apk`
    (a plain file; Chrome resumes an interrupted download). Termux: `curl -L -C - -O <that link>`, repeated until it completes.
    A private repo needs you signed in, so use the Releases page in the browser.
 3. Allow installing from your browser or file manager when Android asks.

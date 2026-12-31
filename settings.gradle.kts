@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "fx-chart-android"
+rootProject.name = "zigzag"
 include(":app")
