@@ -60,6 +60,7 @@ A WebView is not a full browser. The app supplies the rest without changing the 
 - **Export** (drawings, watchlist) saves to the phone's `Downloads` folder and a message shows the file name. Before Android 10, a "Save as" screen asks where.
 - **Import** opens Android's file picker.
 - **Back** closes the drop-down, dialog, menu or panel on top; with nothing open it leaves the app.
+- **Stuck touch:** if the WebView keeps a finger after it has left (swipes then zoom like a pinch), the app clears it and shows "Cleared a stuck touch".
 - `engine-overlay/test/webview.test.mjs` runs in CI and in `tools/bump-web.sh`. If it fails, the new web version uses something the app does not handle yet: do not move the pin until it does.
 
 ## Follow the web app

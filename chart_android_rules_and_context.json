@@ -2,8 +2,8 @@
  "meta": {
   "project": "zigzag",
   "schema_version": 1,
-  "revision": 5,
-  "updated": "2026-12-26",
+  "revision": 6,
+  "updated": "2027-01-01",
   "purpose": "Standing rules and major decisions that every Android update must respect. Not a changelog. The web app's own rules stay in fx-chart-local/chart_project_rules_and_context.json."
  },
  "environment": {
@@ -161,6 +161,13 @@
    "title": "What a WebView lacks is supplied by the app, never by editing the web app",
    "decision": "MainActivity gives the page a file picker; res/raw/zigzag_shim.js, injected after each load, sends downloads to WebFiles (Downloads folder; a Save-as screen before Android 10) and makes Back close what is open before leaving. engine-overlay/test/webview.test.mjs fails when the web page starts using a browser feature the app does not handle.",
    "rationale": "Features must behave as in Chrome, and a new web version must not break silently on Android."
+  },
+  "stale_touch_guard": {
+   "since_revision": 6,
+   "status": "active",
+   "title": "Touch points the WebView keeps after a finger has left are removed",
+   "decision": "TouchTruth.kt counts the real fingers on the WebView. When the page's event.touches claims more, zigzag_shim.js leaves the extra old points out and sends the page their missing touchend, and the app shows 'Cleared a stuck touch'. A lone finger is never doubted. What makes the WebView keep a point is not yet known.",
+   "rationale": "The chart library reads event.touches, so one stale point turns every swipe into a pinch. Android's count is the only reliable way to tell it from a resting finger."
   }
  }
 }

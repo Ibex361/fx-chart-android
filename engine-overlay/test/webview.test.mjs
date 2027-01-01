@@ -37,3 +37,43 @@ test('the panels Back closes are still where the Android app expects them', () =
 test('the injected script parses', () => {
   new Function(readFileSync(at('../../app/src/main/res/raw/zigzag_shim.js'), 'utf8'));
 });
+
+/* The stale-touch guard, run against stand-ins for the page objects it needs. */
+function guarded(fingers) {
+  class TouchEvent {
+    constructor(type, all, changed) { this.type = type; this.all = all.map((identifier) => ({ identifier })); this.changedTouches = changed.map((identifier) => ({ identifier })); }
+    get touches() { return this.all; }
+  }
+  const proto = () => function () {};
+  const doc = { addEventListener() {}, querySelectorAll: () => [] };
+  const window = { TouchEvent, WeakSet, addEventListener() {}, document: doc, HTMLAnchorElement: proto(), HTMLDialogElement: proto() };
+  const ZigzagTouch = { dropped: 0, fingers: () => fingers.n, stale() { this.dropped++; } };
+  window.ZigzagTouch = ZigzagTouch;
+  new Function('window', 'document', 'ZigzagTouch', readFileSync(at('../../app/src/main/res/raw/zigzag_shim.js'), 'utf8'))(window, doc, ZigzagTouch);
+  const ids = (type, all, changed = []) => [...new TouchEvent(type, all, changed).touches].map((t) => t.identifier);
+  return { ids, ZigzagTouch };
+}
+
+test('a touch point Android no longer has is left out, so one finger stays one finger', () => {
+  const fingers = { n: 1 }, { ids, ZigzagTouch } = guarded(fingers);
+  assert.deepEqual(ids('touchstart', [1, 2], [2]), [2]);
+  assert.deepEqual(ids('touchmove', [1, 2], [2]), [2]);
+  assert.deepEqual(ids('touchend', [1], [2]), []);
+  assert.equal(ZigzagTouch.dropped, 1);
+});
+
+test('real fingers are never dropped', () => {
+  const fingers = { n: 2 }, { ids, ZigzagTouch } = guarded(fingers);
+  assert.deepEqual(ids('touchstart', [1], [1]), [1]);
+  assert.deepEqual(ids('touchstart', [1, 2], [2]), [1, 2]);
+  fingers.n = 0; // handled late, after both lifted: a lone finger is still not doubted
+  assert.deepEqual(ids('touchstart', [3], [3]), [3]);
+  assert.equal(ZigzagTouch.dropped, 0);
+});
+
+test('a real pinch beside a stale point keeps both real fingers', () => {
+  const fingers = { n: 1 }, { ids } = guarded(fingers);
+  assert.deepEqual(ids('touchstart', [1, 2], [2]), [2]);
+  fingers.n = 2;
+  assert.deepEqual(ids('touchstart', [1, 2, 3], [3]), [2, 3]);
+});

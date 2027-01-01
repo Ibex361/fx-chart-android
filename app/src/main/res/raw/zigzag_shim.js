@@ -18,11 +18,54 @@
   }
   const isFile = (a) => a.hasAttribute('download') && /^(blob|data):/.test(a.href);
 
+  /* ---------- stale touch points ----------
+     The WebView can keep listing a finger in event.touches after it has left the screen. The chart library then takes
+     the next one-finger swipe for a pinch against that motionless point. Android knows how many fingers there really
+     are (ZigzagTouch, see TouchTruth.kt), so when the page claims more, the extra old ones are left out. */
+  function guardTouches(win) {
+    const proto = win.TouchEvent?.prototype;
+    const real = proto && Object.getOwnPropertyDescriptor(proto, 'touches');
+    if (!real?.get || !window.ZigzagTouch) return;
+    const stale = new Set(), checked = new win.WeakSet();
+    Object.defineProperty(proto, 'touches', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        const all = real.get.call(this);
+        if (this.type === 'touchstart' && !checked.has(this)) {
+          checked.add(this);
+          const added = [...this.changedTouches].map((t) => t.identifier);
+          added.forEach((id) => stale.delete(id)); // an id given to a new finger is live again
+          const older = [...all].map((t) => t.identifier).filter((id) => !added.includes(id) && !stale.has(id));
+          if (older.length && added.length + older.length > 1) { // a lone finger is never doubted
+            const extra = added.length + older.length - Math.max(ZigzagTouch.fingers(), added.length);
+            if (extra > 0) { older.slice(0, extra).forEach((id) => stale.add(id)); try { ZigzagTouch.stale(); } catch {} }
+          }
+        }
+        return stale.size ? [...all].filter((t) => !stale.has(t.identifier)) : all;
+      },
+    });
+    // Leaving it out is not enough: the chart library is still "dragging" with that finger, and only a touchend frees it.
+    // So send the one that never came, before the page sees the new finger. It lists the new finger as still down,
+    // so nothing reads it as the end of a tap.
+    const ended = new win.WeakSet();
+    win.addEventListener('touchstart', (e) => {
+      const here = e.touches; // reading it runs the check above
+      for (const t of real.get.call(e)) {
+        if (!stale.has(t.identifier) || ended.has(t)) continue;
+        ended.add(t);
+        const target = t.target?.isConnected ? t.target : win.document.documentElement;
+        try { target.dispatchEvent(new win.TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [...here], changedTouches: [t] })); } catch {}
+      }
+    }, { capture: true, passive: true });
+  }
+
   /* ---------- every frame (multi-chart layouts are iframes) ---------- */
   function patch(win) {
     try {
       if (win.__zigzagDialogs) return;
       const dialogs = (win.__zigzagDialogs = []); // modal dialogs in the order they were opened
+      guardTouches(win);
       const anchor = win.HTMLAnchorElement.prototype, click = anchor.click;
       anchor.click = function () { if (isFile(this)) return send(this.href, this.download); return click.call(this); };
       win.document.addEventListener('click', (e) => {

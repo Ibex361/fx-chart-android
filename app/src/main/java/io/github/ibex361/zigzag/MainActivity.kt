@@ -23,6 +23,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,6 +42,7 @@ class MainActivity : Activity() {
     private var shown = false
     private var expiredMode = false
     private val files by lazy { WebFiles(this) }
+    private val touches = TouchTruth { runOnUiThread { Toast.makeText(this, "Cleared a stuck touch", Toast.LENGTH_SHORT).show() } }
     private val shim by lazy { resources.openRawResource(R.raw.zigzag_shim).bufferedReader().use { it.readText() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,6 +113,8 @@ class MainActivity : Activity() {
                 mediaPlaybackRequiresUserGesture = false // the alert sound plays without a tap first
             }
             addJavascriptInterface(files, "ZigzagFiles") // only our own loopback page is ever loaded here
+            addJavascriptInterface(touches, "ZigzagTouch")
+            setOnTouchListener { _, event -> touches.record(event); false } // false: the page still gets the touch
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean =
                     files.choose(callback, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
